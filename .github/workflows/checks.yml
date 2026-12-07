@@ -54,6 +54,8 @@ jobs:
         extre="\.($(echo "$EXTENSIONS" | tr ' ' '|'))$"
         # Dots are escaped so that e.g. CMakeLists.txt does not also match CMakeListsXtxt
         namere="^($(echo "$FILENAMES" | sed 's/\./\\./g' | tr ' ' '|'))$"
+        # Also matches e.g. .H and .CPP, and applies to the exclude pattern too
+        shopt -s nocasematch
         fail=0
         checked=0
         while IFS= read -r -d '' file; do
@@ -84,7 +86,9 @@ jobs:
         fail=0
         missing=$(git log --no-merges --invert-grep --grep='^Signed-off-by: ' --format='%h %s' "$BASE..$HEAD")
         if [ -n "$missing" ]; then
-          echo "::error::Commits without Signed-off-by, fix with 'git rebase --signoff $BASE':%0A$missing"
+          # Annotations are one line: escape % and newlines so that every commit is listed
+          missing=${missing//%/%25}
+          echo "::error::Commits without Signed-off-by, fix with 'git rebase --signoff $BASE':%0A${missing//$'\n'/%0A}"
           fail=1
         fi
         if ! grep -q '^Signed-off-by: ' <<<"$BODY"; then
